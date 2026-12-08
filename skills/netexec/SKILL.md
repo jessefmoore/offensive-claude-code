@@ -8,6 +8,38 @@ NetExec (nxc) is a network service exploitation tool for assessing large network
 
 ---
 
+## MCP Server (`mcp__netexec__*` tools)
+
+The `nxc_*` MCP tools (nxc_call, nxc_find_tool, nxc_catalog, nxc_health, nxc_describe_tool) are provided by a separate project, **NetExec-mcp** (https://github.com/mpgn/NetExec-mcp). No local source checkout is needed to run it:
+
+```bash
+pipx install netexec-mcp   # exposes the `netexec-mcp` command on PATH
+```
+
+Then register it as an MCP server in `~/.claude.json` under `mcpServers.netexec`:
+
+```json
+"netexec": {
+  "type": "stdio",
+  "command": "netexec-mcp",
+  "args": [],
+  "env": {
+    "NXC_SCOPE": "10.0.0.0/24",
+    "NXC_MODE": "recon",
+    "NXC_PATH": "/home/kali/.netexec-mcp/default",
+    "NXC_AUDIT_LOG": "/home/kali/.netexec-mcp/default/audit.jsonl"
+  }
+}
+```
+
+- **`NXC_SCOPE`** — comma/newline-separated allow-list of target IPs/CIDRs. A target outside this list is refused with `target(s) out of scope`. HackSmarter lab instances don't always land in the same subnet — append the lab's actual target (don't just replace the list) and **restart Claude Code** (the server reads env vars once at startup; editing the file doesn't affect an already-running connection).
+- **`NXC_MODE`** — `recon` blocks every offensive/exec/write action (password resets, `-x` exec, module runs) regardless of scope; no tool call can change this, only editing the config and restarting. If you need `smb_exec`-style tools, set this to `full` for the session and restore it afterward.
+- Changes require a Claude Code restart to take effect either way (MCP servers are only re-read at startup).
+
+If `NXC_MODE=recon` blocks something you need mid-engagement and you don't want to restart, fall back to the bare `nxc` CLI directly via Bash — same binary, no scope/mode gate.
+
+---
+
 ## Global Syntax & Options
 
 ```bash
